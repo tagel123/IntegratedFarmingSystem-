@@ -136,6 +136,7 @@ class Recommendation:
     last_irrigation_depth_mm: float | None
     sensor_issues: list[str]
     rationale: list[str]
+    latest_reading_vwc_pct: float | None = None
     engine_version: str = ENGINE_VERSION
 
     def to_dict(self) -> dict:
@@ -225,7 +226,7 @@ def evaluate_plot(inp: PlotInputs, now: datetime | None = None,
     depletion = None
     ks = None
     theta = None
-    if sensor.latest_vwc_pct is not None:
+    if sensor.valid and sensor.latest_vwc_pct is not None:
         theta = sensor.latest_vwc_pct / 100.0
         depletion = max(0.0, 1000.0 * (fc - theta) * zr)
         ks = 1.0 if depletion <= raw else max(0.0, (taw - depletion) / ((1 - p) * taw))
@@ -309,6 +310,7 @@ def evaluate_plot(inp: PlotInputs, now: datetime | None = None,
         duration_min=round(duration, 1), duration_capped=capped,
         next_monitoring_at=now + timedelta(hours=hours), last_irrigation_at=inp.last_irrigation_at,
         last_irrigation_depth_mm=inp.last_irrigation_depth_mm, sensor_issues=sensor.issues, rationale=rationale,
+        latest_reading_vwc_pct=sensor.latest_vwc_pct,
     )
 
 
