@@ -163,7 +163,8 @@ def evaluate(plot_ids: list[int] | None = None, as_of: datetime | None = None, p
                     {**d, "rationale": " ".join(d["rationale"]),
                      "details": json.dumps({"sensor_issues": d["sensor_issues"], "atmospheric_demand": d["atmospheric_demand"],
                                             "monitor_vwc_pct": d["monitor_vwc_pct"], "duration_capped": d["duration_capped"],
-                                            "zadoks": d["zadoks"], "evaluation_mode": mode}),
+                                            "zadoks": d["zadoks"], "evaluation_mode": mode,
+                                            "latest_reading_vwc_pct": d["latest_reading_vwc_pct"]}),
                      "syn": syn.get(d["plot_id"], True)}).scalar()
                 d["rec_id"] = rid
                 if d["status"] in ALERT_MAP:
