@@ -7,7 +7,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarEleme
 const base = (yTitle) => ({
   responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
   plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
-  scales: { x: { type: 'time', time: { tooltipFormat: 'PPpp' }, ticks: { font: { size: 10 }, maxTicksLimit: 8 } },
+  scales: { x: { type: 'time', time: { tooltipFormat: 'PPpp', minUnit: 'hour', displayFormats: { hour: 'MMM d HH:mm', day: 'MMM d' } }, ticks: { font: { size: 10 }, maxTicksLimit: 8, maxRotation: 0 } },
     y: { title: { display: true, text: yTitle, font: { size: 10 } }, ticks: { font: { size: 10 } } } },
 })
 

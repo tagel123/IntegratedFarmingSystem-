@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/irrigation", tags=["irrigation"])
 
 @router.get("/recommendations", dependencies=[Depends(current_user)])
 def recommendations(location_id: int | None = None, status: str | None = None, conn=Depends(get_conn)):
-    return rows(conn, """SELECT r.*, p.code AS plot_code, f.code AS farm_code, f.location_id, p.area_ha
+    return rows(conn, """SELECT r.*, p.code AS plot_code, f.farm_id, f.code AS farm_code, f.location_id, p.area_ha
                          FROM v_latest_recommendation r JOIN agricultural_plots p USING (plot_id) JOIN farms f ON f.farm_id = p.farm_id
                          WHERE (CAST(:l AS int) IS NULL OR f.location_id = :l) AND (CAST(:s AS text) IS NULL OR r.status = :s)
                          ORDER BY p.code""", l=location_id, s=status)
