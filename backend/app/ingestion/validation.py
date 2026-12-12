@@ -144,7 +144,11 @@ def fill_short_gaps(df: pd.DataFrame, value_col: str = "vwc_pct", time_col: str 
     bad = grid["quality_flag"].isin(["OUT_OF_RANGE", "STUCK", "SPIKE"])
     grid.loc[bad, value_col] = float("nan")
     missing = grid[value_col].isna()
-    interp = grid[value_col].interpolate(method="time", limit=max_gap, limit_area="inside")
+    run_id = (missing != missing.shift()).cumsum()
+    run_len = missing.groupby(run_id).transform("sum")
+    short = missing & (run_len <= max_gap)
+    interp = grid[value_col].interpolate(method="time", limit_area="inside")
+    interp[missing & ~short] = float("nan")
     filled = missing & interp.notna()
     grid[value_col] = interp
     grid.loc[filled, "quality_flag"] = "INTERPOLATED"

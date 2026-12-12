@@ -396,7 +396,7 @@ def _process_soil(ds, progress) -> dict:
             geom = r.geometry.representative_point().wkt if "geometry" in df.columns and r.geometry is not None else None
             conn.execute(text(f"""INSERT INTO soil_properties (plot_id, sample_code, sampling_point, sample_date, depth_top_cm, depth_bottom_cm,
                                   {', '.join(cols)}, available_water_capacity_mm_m, lab_method, data_source, is_synthetic, uploaded_dataset_id)
-                                  VALUES (:pid, :code, CASE WHEN :g IS NULL THEN NULL ELSE ST_GeomFromText(:g, 4326) END, :d, :top, :bot,
+                                  VALUES (:pid, :code, ST_GeomFromText(CAST(:g AS text), 4326), :d, :top, :bot,
                                   {', '.join(':' + c for c in cols)}, :awc, 'uploaded', :src, :syn, :ds)"""),
                          {"pid": pid, "code": f"UP-{str(ds['dataset_id'])[:8]}-{i}", "g": geom,
                           "d": r.get("date") if pd.notna(r.get("date", None)) else ds["observation_date"],
@@ -481,7 +481,7 @@ def _process_spectral(ds, progress) -> dict:
             geom = r.geometry.wkt if "geometry" in df.columns else None
             conn.execute(text("""INSERT INTO spectral_reflectance (plot_id, source_type, observed_on, measurement_level, statistic, sample_point,
                                  green, red, red_edge, nir, n_pixels, data_source, is_synthetic, uploaded_dataset_id)
-                                 VALUES (:p, 'UPLOAD', :d, :lvl, 'VALUE', CASE WHEN :g IS NULL THEN NULL ELSE ST_GeomFromText(:g, 4326) END,
+                                 VALUES (:p, 'UPLOAD', :d, :lvl, 'VALUE', ST_GeomFromText(CAST(:g AS text), 4326),
                                  :gr, :r, :re, :n, 1, :src, :syn, :ds)"""),
                          {"p": pid, "d": str(r.get("date") or obs)[:10], "lvl": level, "g": geom, "gr": _num(r.get("green")),
                           "r": _num(r.get("red")), "re": _num(r.get("red_edge")), "n": _num(r.get("nir")), "src": src, "syn": syn,
@@ -537,10 +537,14 @@ def _process_weather(ds, progress) -> dict:
     from ..engines.et0 import penman_monteith_daily
     df = _load_frame(ds)
     with engine.begin() as conn:
+        loc_id = ds["location_id"]
+        if loc_id is None and "station_code" in df.columns and df["station_code"].notna().any():
+            loc_id = conn.execute(text("SELECT location_id FROM iot_sensor_stations WHERE station_code = :c"),
+                                  {"c": str(df["station_code"].dropna().iloc[0])}).scalar()
         loc = one(conn, "SELECT l.location_id, l.elevation_m, ST_Y(l.centroid) lat, s.station_id FROM locations l JOIN iot_sensor_stations s "
-                        "ON s.location_id = l.location_id AND s.station_type='WEATHER_STATION' WHERE l.location_id = :l", l=ds["location_id"])
+                        "ON s.location_id = l.location_id AND s.station_type='WEATHER_STATION' WHERE l.location_id = :l", l=loc_id)
         if not loc:
-            raise ValueError("Select the study location for weather uploads")
+            raise ValueError("Select the study location for weather uploads (or include a known weather station_code column)")
         n = 0
         for _, r in df.iterrows():
             ts = pd.Timestamp(r.get("timestamp") if "timestamp" in df.columns and pd.notna(r.get("timestamp")) else r.get("date"))

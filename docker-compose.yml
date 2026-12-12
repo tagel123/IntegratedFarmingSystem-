@@ -1,0 +1,80 @@
+# Integrated Smart Precision Agriculture System - local deployment.
+# All sensor data, imagery and yields shipped with this stack are SYNTHETIC
+# DEMONSTRATION DATA. Irrigation control is SIMULATED; no hardware is driven.
+name: agri-system
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agri}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agri}
+      POSTGRES_DB: ${POSTGRES_DB:-agri}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/init/02_views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
+      - ./database/seed/03_seed_synthetic.sql:/docker-entrypoint-initdb.d/03_seed_synthetic.sql:ro
+      - ./data/synthetic:/seed-data:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "127.0.0.1:1883:1883"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agri}:${POSTGRES_PASSWORD:-agri}@db:5432/${POSTGRES_DB:-agri}
+      MQTT_HOST: mosquitto
+      SIMULATOR_MODE: "off"
+      BOOTSTRAP_ON_START: "true"
+      CREATE_DEMO_USERS: ${CREATE_DEMO_USERS:-true}
+      HARDWARE_ACTUATION_ENABLED: "false"
+    volumes:
+      - runtime:/app/runtime
+    depends_on:
+      db:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  simulator:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "app.ingestion.simulator", "--mqtt-host", "mosquitto", "--interval", "${SIMULATOR_INTERVAL_S:-60}"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agri}:${POSTGRES_PASSWORD:-agri}@db:5432/${POSTGRES_DB:-agri}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  pgdata:
+  runtime:

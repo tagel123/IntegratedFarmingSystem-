@@ -29,6 +29,7 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error, r2_score
@@ -63,7 +64,9 @@ FEATURE_GROUPS = {"spectral": SPECTRAL, "spatial": SPATIAL, "soil": SOIL, "envir
 
 
 def _pre(scale: bool) -> ColumnTransformer:
-    num = StandardScaler() if scale else "passthrough"
+    # imputation lives inside the pipeline so medians are learned from training folds only
+    steps = [("impute", SimpleImputer(strategy="median"))] + ([("scale", StandardScaler())] if scale else [])
+    num = Pipeline(steps)
     return ColumnTransformer([("num", num, NUMERIC),
                               ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CATEGORICAL)])
 
@@ -112,7 +115,6 @@ def train_all(progress=None) -> dict:
     with engine.connect() as conn:
         df = load_dataset(conn)
     train_df = df[df[TARGET].notna()].copy()
-    train_df[NUMERIC] = train_df[NUMERIC].fillna(train_df[NUMERIC].median())
     if len(train_df) < 30:
         raise ValueError(f"Not enough labelled samples to train ({len(train_df)})")
     X, y, groups = train_df[NUMERIC + CATEGORICAL], train_df[TARGET].values, train_df["farm_code"].values
@@ -216,7 +218,6 @@ def latest_artifact() -> dict | None:
 
 def predict_frame(bundle: dict, df: pd.DataFrame, z: float = 1.645) -> pd.DataFrame:
     X = df[NUMERIC + CATEGORICAL].copy()
-    X[NUMERIC] = X[NUMERIC].fillna(pd.Series(bundle["medians"]))
     preds = {n: m.predict(X) for n, m in bundle["models"].items()}
     member_preds = np.vstack([preds[m] for m in bundle["members"]])
     mean = member_preds.mean(axis=0)
