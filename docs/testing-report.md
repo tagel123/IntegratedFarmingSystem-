@@ -17,11 +17,13 @@ Python 3.13.18, Node 22, PostgreSQL 16 + PostGIS 3.4 (Docker image `postgis/post
 Full backend run from an empty database (includes bootstrap: imagery processing, model
 training, engine run): **50 passed in 39.6 s**.
 
-Not verified here: building the Docker images end-to-end. Docker Hub returned
-`429 Too Many Requests` for base images in the test sandbox, so `docker compose build`
-could not complete there; `docker compose config` validates and every service was run
-natively with identical settings. Please run `docker compose up --build` once on your
-machine and report any problem.
+Docker images: the Render image (`deploy/render/Dockerfile`) was built in the sandbox
+with every step except `apt-get` (Debian mirrors are blocked there); the two system
+libraries it installs were supplied from the host, and the resulting image booted, trained
+models, served the dashboard and generated PDF/PNG/GeoTIFF/XLSX products at ~305 MB RAM.
+That check found that rasterio needs `libexpat1`, now added to both Dockerfiles. A full
+`docker compose up --build` has not been run end to end in the sandbox; please run it
+once on your machine.
 
 ## 2. Defects found by testing and fixed
 
@@ -32,6 +34,7 @@ machine and report any problem.
 | 3 | Soil and spectral uploads failed: untyped NULL geometry parameter in SQL | `ST_GeomFromText(CAST(:g AS text), 4326)` |
 | 4 | Weather uploads required a location even when the file names the station | Location inferred from `station_code` |
 | 5 | Irrigation control panel did not show farm mode/pump/max duration | `farm_id` added to the recommendations API |
+| 7 | Docker images lacked `libexpat1` (rasterio import failed) | Added to both Dockerfiles |
 | 6 | Sensor chart time axis showed times without dates (21-hour steps looked reversed) | Date-aware tick format |
 
 ## 3. Unit tests

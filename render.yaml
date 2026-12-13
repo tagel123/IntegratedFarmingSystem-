@@ -1,0 +1,48 @@
+# Render Blueprint: one Docker web service (dashboard + API) and one PostgreSQL database.
+# All data loaded on first start are SYNTHETIC DEMONSTRATION DATA; irrigation is SIMULATED.
+# Plans below are the smallest that run the full stack (~350 MB peak RAM). Render shows the
+# monthly cost before you apply the Blueprint; change `plan` to `free` to try it at no cost
+# (free web services sleep after 15 min idle; free databases are deleted after 30 days + grace).
+services:
+  - type: web
+    name: agri-system
+    runtime: docker
+    branch: claude/project-thread-0wc85r
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    plan: 0.5c-512mb
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agri-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: CREATE_DEMO_USERS
+        value: "true"
+      - key: SIMULATOR_MODE
+        value: inprocess
+      - key: SIMULATOR_INTERVAL_S
+        value: "60"
+      - key: BOOTSTRAP_ON_START
+        value: "true"
+      - key: HARDWARE_ACTUATION_ENABLED
+        value: "false"
+      - key: MAX_UPLOAD_MB
+        value: "50"
+
+databases:
+  - name: agri-db
+    databaseName: agri
+    user: agri
+    plan: 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []

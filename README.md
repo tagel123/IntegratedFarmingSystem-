@@ -52,6 +52,11 @@ Change these (`DEMO_ADMIN_PASSWORD`, `DEMO_PASSWORD`, `JWT_SECRET` in `.env`) or
 `CREATE_DEMO_USERS=false` before exposing the system to anyone else. Ports are bound
 to `127.0.0.1` only.
 
+## Deploy to Render
+
+`render.yaml` deploys the dashboard, API and a PostGIS database to Render
+(New → Blueprint). See [docs/deploy-render.md](docs/deploy-render.md) for steps, plans and cost.
+
 ## What is inside
 
 | Area | Highlights |
@@ -72,7 +77,7 @@ to `127.0.0.1` only.
 - [Architecture](docs/architecture.md) · [ER diagram](docs/er-diagram.md)
 - [Scientific methods](docs/scientific-methods.md) (equations, indices, GLCM, ML)
 - [API reference & permissions](docs/api.md)
-- [Installation (Docker & manual)](docs/installation.md)
+- [Installation (Docker & manual)](docs/installation.md) · [Deploy to Render](docs/deploy-render.md)
 - [User manual](docs/user-manual.md) · [Demonstration guide](docs/demo-guide.md)
 - [Testing report](docs/testing-report.md)
 

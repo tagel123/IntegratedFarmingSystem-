@@ -99,6 +99,29 @@ for r in (users.auth, users.users, spatial.locations, spatial.farms, spatial.plo
     app.include_router(r)
 
 
+def _mount_frontend() -> None:
+    """Serve the built dashboard from the API when FRONTEND_DIST is set (SPA fallback to index.html)."""
+    from pathlib import Path
+
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+    dist = Path(settings.frontend_dist) if settings.frontend_dist else None
+    if not dist or not (dist / "index.html").is_file():
+        return
+    root = dist.resolve()
+    if (dist / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        if full_path.startswith(("api/", "ws/", "docs", "redoc", "openapi.json")):
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        candidate = (root / full_path).resolve()
+        if full_path and candidate.is_file() and root in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(root / "index.html")
+
+
 @app.get("/api/health", tags=["system"])
 def health():
     from .ingestion.service import mqtt_ingestor
@@ -113,3 +136,6 @@ def health():
             "latest_observation": latest, "mqtt": mqtt_ingestor.status(), "simulator_mode": settings.simulator_mode,
             "hardware_actuation_enabled": settings.hardware_actuation_enabled,
             "data_notice": "Demonstration data are SYNTHETIC; irrigation actuation is SIMULATED."}
+
+
+_mount_frontend()  # must stay last: its catch-all route goes after every API route

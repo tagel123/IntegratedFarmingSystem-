@@ -100,4 +100,4 @@ cd ../frontend && npx vitest run && npm run build
 - Schedule `pg_dump` backups of the `pgdata` volume and archive the `runtime` volume.
 - Replace synthetic data: `docker compose down -v`, remove the seed mount from
   `docker-compose.yml`, then load real locations/farms/plots through the upload portal or SQL.
-- Any cloud hosting is optional and not configured here.
+- Cloud hosting on Render: see [deploy-render.md](deploy-render.md).

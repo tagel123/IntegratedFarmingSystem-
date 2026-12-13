@@ -13,9 +13,18 @@ def _bool(name: str, default: bool) -> bool:
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def _database_url() -> str:
+    """Accept plain postgres:// URLs (Render, Heroku-style) and use the psycopg 3 driver."""
+    url = os.getenv("DATABASE_URL", "postgresql+psycopg://agri:agri@localhost:5432/agri")
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = os.getenv("DATABASE_URL", "postgresql+psycopg://agri:agri@localhost:5432/agri")
+    database_url: str = field(default_factory=_database_url)
     data_dir: Path = Path(os.getenv("DATA_DIR", str(ROOT / "data")))
     runtime_dir: Path = Path(os.getenv("RUNTIME_DIR", str(ROOT / "backend" / "runtime")))
     jwt_secret: str = os.getenv("JWT_SECRET", "change-me-in-production-please-32+chars")
@@ -33,6 +42,8 @@ class Settings:
     hardware_actuation_enabled: bool = _bool("HARDWARE_ACTUATION_ENABLED", False)
     recompute_interval_s: float = float(os.getenv("RECOMPUTE_INTERVAL_S", "300"))
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
+    # built React app to serve from the API (single-service deployments such as Render)
+    frontend_dist: str = os.getenv("FRONTEND_DIST", "")
 
     @property
     def uploads_dir(self) -> Path:
