@@ -68,7 +68,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Integrated Smart Precision Agriculture Information System",
+    title="SSGI Integrated Smart Precision Agriculture Information System",
     version="1.0.0",
     description=("Spatial farm management, soil & environmental monitoring, demand-based irrigation, remote sensing and wheat yield "
                  "forecasting for Bishoftu, Ambo and Asella Agricultural Research Center. Demonstration data are SYNTHETIC; "
