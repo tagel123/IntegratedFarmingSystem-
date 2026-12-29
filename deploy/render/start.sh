@@ -2,6 +2,8 @@
 # Render start command: initialise the database on first boot, then run the API.
 set -eu
 fail() { echo "STARTUP ERROR: $*" >&2; exit 1; }
+# app tables live in `public`; pin it so a user/schema named "agri" cannot shadow them
+export PGOPTIONS="-c search_path=public -c client_min_messages=warning"
 
 DATABASE_URL="${DATABASE_URL:-}"
 [ -n "$DATABASE_URL" ] || fail "DATABASE_URL is not set. In Render: create a PostgreSQL database (same region), \
@@ -36,6 +38,10 @@ if [ "$(psql "$PSQL_URL" -qtAc "SELECT to_regclass('public.agricultural_plots') 
 else
   echo "database already initialised"
 fi
+
+# research schema (ref/farm/rs/agri/model): idempotent, so existing databases pick up changes on every deploy
+echo "applying research schema"
+psql "$PSQL_URL" -v ON_ERROR_STOP=1 -q -f ${APP_DIR:-/app}/database/init/04_research_schema.sql
 
 cd "${BACKEND_DIR:-/app}"
 exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-10000}" --proxy-headers --forwarded-allow-ips='*'

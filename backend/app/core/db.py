@@ -14,7 +14,11 @@ from sqlalchemy.engine import Connection
 from .config import settings
 
 log = logging.getLogger(__name__)
-engine = create_engine(settings.database_url, pool_pre_ping=True, pool_size=10, max_overflow=20, future=True)
+# search_path is pinned to `public`: the research schemas (ref, farm, rs, agri, model) are always
+# schema-qualified, and a database user named like one of them ("agri") would otherwise shadow
+# the application's tables through PostgreSQL's default "$user", public search path.
+engine = create_engine(settings.database_url, pool_pre_ping=True, pool_size=10, max_overflow=20, future=True,
+                       connect_args={"options": "-c search_path=public"})
 
 
 def get_conn() -> Iterator[Connection]:

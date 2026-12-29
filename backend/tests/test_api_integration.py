@@ -195,3 +195,22 @@ def test_retrain_models(client, auth):
             break
         time.sleep(1)
     assert job and job["status"] == "COMPLETED", job
+
+
+def test_research_schema_synced(client):
+    """All 14 research tables exist, are populated after bootstrap, and the sync is idempotent."""
+    from app.bootstrap import sync_research_schema
+    first = sync_research_schema()
+    assert first is not None and len(first) == 14
+    assert all(n > 0 for n in first.values()), first
+    assert sync_research_schema() == first  # re-running adds nothing
+    from sqlalchemy import text
+
+    from app.core.db import engine
+    with engine.connect() as c:
+        bad = c.execute(text("SELECT count(*) FROM farm.fields WHERE NOT ST_IsValid(geom) OR area_ha <= 0")).scalar()
+        assert bad == 0
+        with pytest.raises(Exception):
+            with c.begin_nested():
+                c.execute(text("INSERT INTO agri.yield_observations (cycle_id, obs_date, method, yield_t_ha) "
+                               "SELECT min(cycle_id), current_date, 'GUESS', 4 FROM agri.crop_cycles"))

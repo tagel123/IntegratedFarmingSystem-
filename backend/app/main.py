@@ -31,7 +31,7 @@ async def periodic(name: str, interval: float, fn) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from .bootstrap import bootstrap_derived, ensure_demo_users
+    from .bootstrap import bootstrap_derived, ensure_demo_users, sync_research_schema
     from .control.controller import auto_controller_tick, complete_due_events
     from .ingestion.service import mqtt_ingestor
     from .services.irrigation_service import evaluate
@@ -54,6 +54,7 @@ async def lifespan(app: FastAPI):
         tasks.append(asyncio.create_task(periodic("complete_events", 5, complete_due_events)))
         tasks.append(asyncio.create_task(periodic("auto_controller", 30, auto_controller_tick)))
         tasks.append(asyncio.create_task(periodic("irrigation_engine", settings.recompute_interval_s, lambda: evaluate())))
+        tasks.append(asyncio.create_task(periodic("research_schema_sync", settings.recompute_interval_s, sync_research_schema)))
 
     tasks.append(asyncio.create_task(boot()))
     mqtt_ingestor.start()

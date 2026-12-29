@@ -7,6 +7,7 @@ docker run -d --name agri-test-db -e POSTGRES_USER=agri -e POSTGRES_PASSWORD=agr
   -v "$ROOT/database/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro" \
   -v "$ROOT/database/init/02_views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro" \
   -v "$ROOT/database/seed/03_seed_synthetic.sql:/docker-entrypoint-initdb.d/03_seed_synthetic.sql:ro" \
+  -v "$ROOT/database/init/04_research_schema.sql:/docker-entrypoint-initdb.d/04_research_schema.sql:ro" \
   -v "$ROOT/data/synthetic:/seed-data:ro" postgis/postgis:16-3.4 >/dev/null
 echo -n "waiting for seed"
 for _ in $(seq 1 90); do

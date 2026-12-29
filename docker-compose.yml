@@ -15,6 +15,7 @@ services:
       - ./database/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./database/init/02_views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
       - ./database/seed/03_seed_synthetic.sql:/docker-entrypoint-initdb.d/03_seed_synthetic.sql:ro
+      - ./database/init/04_research_schema.sql:/docker-entrypoint-initdb.d/04_research_schema.sql:ro
       - ./data/synthetic:/seed-data:ro
     ports:
       - "127.0.0.1:5432:5432"

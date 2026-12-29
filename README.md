@@ -74,6 +74,7 @@ to `127.0.0.1` only.
 ## Documentation
 
 - [Requirements & use cases](docs/requirements.md)
+- [Research schema (ref · farm · rs · agri · model)](docs/research-schema.md)
 - [Architecture](docs/architecture.md) · [ER diagram](docs/er-diagram.md)
 - [Scientific methods](docs/scientific-methods.md) (equations, indices, GLCM, ML)
 - [API reference & permissions](docs/api.md)

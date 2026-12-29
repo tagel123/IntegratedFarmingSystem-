@@ -65,5 +65,19 @@ def bootstrap_derived() -> dict:
         done["models_trained"] = res["version"]
     if not has_recs:
         done["irrigation"] = evaluate()["summary"]
+    done["research_schema"] = sync_research_schema()
     log.info("bootstrap complete: %s", done)
     return done
+
+
+def sync_research_schema() -> dict | None:
+    """Refresh the ref/farm/rs/agri/model research tables (database/init/04_research_schema.sql)."""
+    try:
+        with engine.begin() as conn:
+            if not scalar(conn, "SELECT to_regprocedure('public.sync_research_schema()') IS NOT NULL"):
+                return None
+            counts = {r[0]: r[1] for r in conn.execute(text("SELECT * FROM public.sync_research_schema()"))}
+        return counts
+    except Exception:  # noqa: BLE001 - never break the app because of the reporting layer
+        log.exception("research schema sync failed")
+        return None
