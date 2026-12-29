@@ -1,13 +1,30 @@
 #!/bin/sh
 # Render start command: initialise the database on first boot, then run the API.
 set -eu
+fail() { echo "STARTUP ERROR: $*" >&2; exit 1; }
+
+DATABASE_URL="${DATABASE_URL:-}"
+[ -n "$DATABASE_URL" ] || fail "DATABASE_URL is not set. In Render: create a PostgreSQL database (same region), \
+copy its *Internal Database URL*, and add it to this web service under Environment as DATABASE_URL. \
+(Deploying with New > Blueprint sets this automatically.)"
+case "$DATABASE_URL" in
+  postgres://*|postgresql://*|postgresql+psycopg://*) ;;
+  *) fail "DATABASE_URL must start with postgresql:// (got '$(printf '%s' "$DATABASE_URL" | cut -c1-15)...')" ;;
+esac
+[ -n "${JWT_SECRET:-}" ] || echo "WARNING: JWT_SECRET is not set; using an insecure development default. Set it under Environment." >&2
+
 PSQL_URL=$(printf '%s' "$DATABASE_URL" | sed -e 's#^postgresql+psycopg://#postgresql://#' -e 's#^postgres://#postgresql://#')
 
 echo "waiting for database..."
+ok=0
 for i in $(seq 1 60); do
-  psql "$PSQL_URL" -qtAc "SELECT 1" >/dev/null 2>&1 && break
+  if psql "$PSQL_URL" -qtAc "SELECT 1" >/dev/null 2>&1; then ok=1; break; fi
   sleep 2
 done
+if [ "$ok" != 1 ]; then
+  psql "$PSQL_URL" -qtAc "SELECT 1" 2>&1 | sed 's/^/  psql: /' >&2 || true
+  fail "cannot reach the database after 2 minutes. Use the database's Internal URL and make sure it is in the same region as this service."
+fi
 
 if [ "$(psql "$PSQL_URL" -qtAc "SELECT to_regclass('public.agricultural_plots') IS NOT NULL")" != "t" ]; then
   echo "empty database: creating schema and loading SYNTHETIC demonstration data"
