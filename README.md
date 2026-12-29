@@ -56,6 +56,7 @@ to `127.0.0.1` only.
 
 `render.yaml` deploys the dashboard, API and a PostGIS database to Render
 (New → Blueprint). See [docs/deploy-render.md](docs/deploy-render.md) for steps, plans and cost.
+For Vercel (Container runtime + Neon PostGIS) see [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
 ## What is inside
 
@@ -78,7 +79,7 @@ to `127.0.0.1` only.
 - [Architecture](docs/architecture.md) · [ER diagram](docs/er-diagram.md)
 - [Scientific methods](docs/scientific-methods.md) (equations, indices, GLCM, ML)
 - [API reference & permissions](docs/api.md)
-- [Installation (Docker & manual)](docs/installation.md) · [Deploy to Render](docs/deploy-render.md)
+- [Installation (Docker & manual)](docs/installation.md) · [Deploy to Render](docs/deploy-render.md) · [Deploy to Vercel](docs/deploy-vercel.md)
 - [User manual](docs/user-manual.md) · [Demonstration guide](docs/demo-guide.md)
 - [Testing report](docs/testing-report.md)
 

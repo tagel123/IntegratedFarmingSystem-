@@ -42,8 +42,8 @@ export default function Layout() {
         </nav>
         <div className="p-3 text-[11px] border-t border-brand-700 space-y-1">
           <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-slate-400'}`} />
-            WebSocket {connected ? 'connected' : 'offline'} · {liveCount} new readings
+            <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+            {connected ? `Live (WebSocket) · ${liveCount} new readings` : 'Auto-refresh every 20 s (WebSocket unavailable)'}
           </div>
           <div>MQTT: {health?.mqtt?.enabled ? (health.mqtt.connected ? 'connected' : 'not connected') : 'disabled'}</div>
           <div>Stream: {health?.simulator_mode === 'off' ? 'none (stored data)' : `simulator (${health?.simulator_mode})`}</div>

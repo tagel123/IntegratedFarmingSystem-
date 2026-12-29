@@ -19,5 +19,5 @@ COPY data/ /data/
 COPY --from=web /src/dist /app/static
 COPY deploy/render/start.sh /app/start.sh
 ENV DATA_DIR=/data RUNTIME_DIR=/app/runtime FRONTEND_DIST=/app/static
-EXPOSE 10000
+EXPOSE 80
 CMD ["/app/start.sh"]

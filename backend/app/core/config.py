@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def _database_url() -> str:
     """Accept plain postgres:// URLs (Render, Heroku-style) and use the psycopg 3 driver."""
-    url = os.getenv("DATABASE_URL", "postgresql+psycopg://agri:agri@localhost:5432/agri")
+    # Prefer a direct (non-pooled) URL when a provider offers both (Neon / Vercel Postgres integration):
+    # the API keeps its own connection pool and uses prepared statements.
+    url = (os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("POSTGRES_URL_NON_POOLING") or os.getenv("DATABASE_URL")
+           or os.getenv("POSTGRES_URL") or "postgresql+psycopg://agri:agri@localhost:5432/agri")
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
             return "postgresql+psycopg://" + url[len(prefix):]
